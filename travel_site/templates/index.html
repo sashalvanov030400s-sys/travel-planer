@@ -1,0 +1,197 @@
+{% extends 'base.html' %}
+{% block content %}
+<div style="display: flex; gap: 30px; flex-wrap: wrap;">
+    <div style="min-width: 200px; flex:1; background: var(--card-bg); padding: 15px; border-radius: 15px; box-shadow: var(--shadow);">
+        <h3 style="margin-top:0;">📂 Категории</h3>
+        <ul style="list-style: none; padding: 0; margin: 0;">
+            {% for category, trips in grouped_items %}
+            <li style="margin-bottom: 8px;">
+                <a href="#" class="category-link" data-category="{{ category }}">
+                    {{ category }} ({{ trips|length }})
+                </a>
+            </li>
+            {% endfor %}
+        </ul>
+        <hr>
+        <a href="/" style="display:block; padding:8px 12px; border-radius:8px; background:#3498db; color:white; text-align:center;">Все поездки</a>
+    </div>
+    <div style="flex:3;">
+        <div class="card">
+            <form method="POST" action="/add_trip">
+                <input type="text" name="title" placeholder="Название поездки" required>
+                <input type="text" name="category" placeholder="Категория (например: Европа 2025)">
+                <button type="submit" class="btn btn-success">➕ Создать поездку</button>
+            </form>
+        </div>
+        <div id="trips-container">
+            {% for category, trips in grouped_items %}
+            <div class="category-group" data-category="{{ category }}" style="display: {% if loop.first %}block{% else %}none{% endif %};">
+                <h2 style="margin-top:0;">{{ category }}</h2>
+                {% for trip in trips %}
+                <div class="card">
+                    <h2><a href="/trip/{{ trip.id }}">✈️ {{ trip.title }}</a></h2>
+                    <p>Дней: {{ trip.days|length }} | Бюджет: {{ trip.budget or 0 }} ₽</p>
+                    {% if trip.start_date %}
+                    <p>🗓️ Старт: {{ trip.start_date }}</p>
+                    {% endif %}
+                    <form method="POST" action="/delete_trip/{{ trip.id }}" style="display:inline;">
+                        <button type="submit" class="btn btn-danger" onclick="return confirm('Удалить всю поездку?')">🗑️ Удалить</button>
+                    </form>
+                    <a href="/timeline/{{ trip.id }}" class="btn btn-warning">📸 Лента</a>
+                    <a href="/trip/{{ trip.id }}/pdf" class="btn btn-sm" target="_blank">📄 PDF</a>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p>Пока нет ни одной поездки. Создай свою первую!</p>
+            {% endfor %}
+        </div>
+
+        <!-- Виджет достижений -->
+        <div class="card" style="margin-top: 20px; background: var(--card-bg);">
+            <h3>🏆 Мои достижения</h3>
+            <div id="achievementsWidget">
+                <div style="display: flex; align-items: center; gap: 20px; flex-wrap: wrap;">
+                    <div style="font-size: 2em; font-weight: bold;" id="achProgress">0%</div>
+                    <div style="flex: 1; min-width: 100px;">
+                        <div style="background: var(--bg); border-radius: 10px; height: 12px; overflow: hidden;">
+                            <div id="achBar" style="background: #f39c12; height: 100%; width: 0%;"></div>
+                        </div>
+                        <span id="achCount">0 / 0</span>
+                    </div>
+                </div>
+                <div id="achRecent" style="margin-top: 10px; font-size: 0.9rem; opacity: 0.8;">
+                    Последние достижения: <span id="achRecentList">—</span>
+                </div>
+                <a href="/achievements" class="btn btn-sm" style="margin-top: 8px;">Посмотреть все →</a>
+            </div>
+        </div>
+        <script>
+            function loadAchievements() {
+                fetch('/api/achievements_summary')
+                    .then(response => response.json())
+                    .then(data => {
+                        document.getElementById('achProgress').textContent = data.progress + '%';
+                        document.getElementById('achBar').style.width = data.progress + '%';
+                        document.getElementById('achCount').textContent = data.unlocked + ' / ' + data.total;
+                        if (data.recent.length) {
+                            var icons = data.recent.map(a => a.icon + ' ' + a.name).join(', ');
+                            document.getElementById('achRecentList').textContent = icons;
+                        } else {
+                            document.getElementById('achRecentList').textContent = 'Пока нет достижений';
+                        }
+                    });
+            }
+            document.addEventListener('DOMContentLoaded', loadAchievements);
+        </script>
+    </div>
+</div>
+
+<!-- Календарь (исправленный, с правильным началом месяца) -->
+<div class="card" style="margin-top: 30px;">
+    <h3>📅 Календарь поездок</h3>
+    <div id="calendar"></div>
+    <style>
+        #calendar { max-width: 600px; margin: 0 auto; }
+        .cal-month { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .cal-month button { background: none; border: 1px solid var(--border); padding: 6px 12px; border-radius: 8px; cursor: pointer; }
+        .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+        .cal-grid .header { font-weight: bold; text-align: center; padding: 6px; background: var(--bg); border-radius: 6px; }
+        .cal-grid .day-cell { text-align: center; padding: 8px 0; border-radius: 6px; cursor: pointer; transition: 0.2s; background: var(--card-bg); }
+        .cal-grid .day-cell.has-event { background: #3498db; color: white; border-radius: 50%; }
+        .cal-grid .day-cell.other-month { opacity: 0.3; }
+        .cal-grid .day-cell:hover { transform: scale(1.05); }
+    </style>
+    <script>
+        var events = [];
+        {% for trip in trips %}
+            {% for day in trip.days %}
+                {% if day.date %}
+                events.push({
+                    date: "{{ day.date }}",
+                    title: "{{ trip.title }} – День {{ day.day_number }}",
+                    url: "/day/{{ day.id }}"
+                });
+                {% endif %}
+            {% endfor %}
+        {% endfor %}
+
+        function buildCalendar(year, month) {
+            var monthNames = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+            var container = document.getElementById('calendar');
+            var firstDay = new Date(year, month, 1).getDay();
+            var daysInMonth = new Date(year, month+1, 0).getDate();
+            var daysInPrevMonth = new Date(year, month, 0).getDate();
+            var offset = (firstDay === 0) ? 6 : firstDay - 1;
+
+            var html = '<div class="cal-month">' +
+                '<button onclick="changeMonth(-1)">◀</button>' +
+                '<span>' + monthNames[month] + ' ' + year + '</span>' +
+                '<button onclick="changeMonth(1)">▶</button>' +
+                '</div>';
+            html += '<div class="cal-grid">';
+            var weekDays = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+            for (var i=0; i<7; i++) {
+                html += '<div class="header">'+weekDays[i]+'</div>';
+            }
+
+            for (var d = daysInPrevMonth - offset + 1; d <= daysInPrevMonth; d++) {
+                html += '<div class="day-cell other-month">'+d+'</div>';
+            }
+
+            for (var d=1; d<=daysInMonth; d++) {
+                var dateStr = year + '-' + String(month+1).padStart(2,'0') + '-' + String(d).padStart(2,'0');
+                var isEvent = events.some(function(e) { return e.date === dateStr; });
+                var eventUrl = '';
+                if (isEvent) {
+                    eventUrl = events.find(e => e.date === dateStr).url;
+                }
+                var cls = 'day-cell';
+                if (isEvent) cls += ' has-event';
+                html += '<div class="'+cls+'" onclick="if(this.classList.contains(\'has-event\')) { window.location.href=\''+eventUrl+'\'; }">'+d+'</div>';
+            }
+
+            var totalCells = 42;
+            var remaining = totalCells - (offset + daysInMonth);
+            for (var d=1; d<=remaining; d++) {
+                html += '<div class="day-cell other-month">'+d+'</div>';
+            }
+
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        var currentYear = new Date().getFullYear();
+        var currentMonth = new Date().getMonth();
+
+        function changeMonth(delta) {
+            currentMonth += delta;
+            if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+            if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+            buildCalendar(currentYear, currentMonth);
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            buildCalendar(currentYear, currentMonth);
+        });
+    </script>
+</div>
+
+<script>
+    document.querySelectorAll('.category-link').forEach(function(link) {
+        link.addEventListener('click', function(e) {
+            e.preventDefault();
+            var category = this.getAttribute('data-category');
+            document.querySelectorAll('.category-group').forEach(function(g) {
+                g.style.display = 'none';
+            });
+            var target = document.querySelector('.category-group[data-category="' + category + '"]');
+            if (target) target.style.display = 'block';
+            document.querySelectorAll('.category-link').forEach(function(l) {
+                l.classList.remove('active');
+            });
+            this.classList.add('active');
+        });
+    });
+</script>
+{% endblock %}

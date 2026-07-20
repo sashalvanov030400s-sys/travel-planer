@@ -1,0 +1,161 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>✈️ {{ trip.title }}</h2>
+
+<p>👁️ {{ trip.views }} просмотров</p>
+{% if trip.slug %}
+    <p>🔗 Публичная ссылка: <a href="/share/{{ trip.slug }}" target="_blank">/share/{{ trip.slug }}</a></p>
+{% else %}
+    <form method="POST" action="/trip/{{ trip.id }}/share" style="display:inline;">
+        <button type="submit" class="btn btn-warning">🔗 Создать публичную ссылку</button>
+    </form>
+{% endif %}
+
+<form method="POST" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:10px;">
+    <label>💰 Бюджет (₽):</label>
+    <input type="number" step="0.01" name="budget" value="{{ trip.budget or 0 }}" style="width:150px;">
+    <label>🗓️ Дата старта:</label>
+    <input type="date" name="start_date" value="{{ trip.start_date or '' }}">
+    <label>🚗 Транспорт:</label>
+    <select name="transport">
+        <option value="">—</option>
+        <option value="car" {% if trip.transport == 'car' %}selected{% endif %}>🚗 Автомобиль</option>
+        <option value="public" {% if trip.transport == 'public' %}selected{% endif %}>🚌 Общественный</option>
+        <option value="walk" {% if trip.transport == 'walk' %}selected{% endif %}>🚶 Пешком</option>
+        <option value="plane" {% if trip.transport == 'plane' %}selected{% endif %}>✈️ Самолёт</option>
+        <option value="bike" {% if trip.transport == 'bike' %}selected{% endif %}>🚲 Велосипед</option>
+    </select>
+    <button type="submit" class="btn btn-success">Обновить</button>
+</form>
+
+<a href="/trip/{{ trip.id }}/pdf" class="btn btn-warning" target="_blank" style="margin-bottom:15px;">📄 Скачать PDF</a>
+
+{% if trip.start_date %}
+<div style="background: #f8f9fa; padding: 10px; border-radius: 8px; margin: 15px 0;">
+    <strong>⏳ До старта:</strong>
+    <span id="timer" style="font-size: 1.2em; font-weight: bold;"></span>
+</div>
+<script>
+    function updateTimer() {
+        var start = new Date("{{ trip.start_date }}T00:00:00").getTime();
+        var now = new Date().getTime();
+        var diff = start - now;
+        if (diff <= 0) {
+            document.getElementById('timer').innerHTML = '🚀 Поездка уже началась!';
+            return;
+        }
+        var days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        var hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+        var minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+        var seconds = Math.floor((diff % (1000 * 60)) / 1000);
+        document.getElementById('timer').innerHTML = days + ' дн. ' + hours + ' ч. ' + minutes + ' мин. ' + seconds + ' сек.';
+    }
+    setInterval(updateTimer, 1000);
+    updateTimer();
+</script>
+{% endif %}
+
+<h3>📸 Фото поездки</h3>
+<div class="photo-gallery">
+    {% for photo in trip.photos %}
+    <div class="photo-item">
+        <img src="/static/uploads/trip_photos/{{ photo.filename }}" alt="Фото поездки">
+        <form method="POST" action="/delete_trip_photo/{{ photo.id }}" style="display:inline;">
+            <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Удалить фото?')">✕</button>
+        </form>
+    </div>
+    {% else %}
+    <p>Нет общих фото. Загрузите ниже.</p>
+    {% endfor %}
+</div>
+<form method="POST" action="/upload_trip_photo/{{ trip.id }}" enctype="multipart/form-data" style="margin:15px 0;">
+    <input type="file" name="photo" accept="image/*" required>
+    <button type="submit" class="btn btn-success">📤 Загрузить фото для поездки</button>
+</form>
+
+<hr>
+
+<h3>🗺️ Маршрут по дням</h3>
+<div id="tripMap" style="height: 400px; width: 100%; margin-bottom: 20px;"></div>
+<script>
+    ymaps.ready(init);
+    function init() {
+        var points = [];
+        {% for day in sorted_days %}
+            {% if day.lat and day.lon %}
+            points.push({
+                lat: {{ day.lat }},
+                lon: {{ day.lon }},
+                label: "День {{ day.day_number }}{% if day.location %}: {{ day.location }}{% endif %}"
+            });
+            {% endif %}
+            {% for point in day.points %}
+            points.push({
+                lat: {{ point.lat }},
+                lon: {{ point.lon }},
+                label: "Точка дня {{ day.day_number }}: {{ point.name or 'Без названия' }}"
+            });
+            {% endfor %}
+        {% endfor %}
+
+        if (points.length === 0) {
+            document.getElementById('tripMap').innerHTML = '<p>Нет координат для отображения на карте.</p>';
+            return;
+        }
+
+        var myMap = new ymaps.Map("tripMap", {
+            center: [points[0].lat, points[0].lon],
+            zoom: 10,
+            controls: ['zoomControl', 'fullscreenControl']
+        });
+
+        points.forEach(function(point) {
+            var text = point.label.length > 25 ? point.label.slice(0, 22) + '...' : point.label;
+            var placemark = new ymaps.Placemark(
+                [point.lat, point.lon],
+                {
+                    balloonContent: point.label,
+                    iconContent: text
+                },
+                {
+                    preset: 'islands#blueStretchyIcon',
+                    iconColor: '#3498db'
+                }
+            );
+            myMap.geoObjects.add(placemark);
+        });
+    }
+</script>
+
+<form method="POST" action="/add_day/{{ trip.id }}">
+    <button type="submit" class="btn btn-success">➕ Добавить день</button>
+</form>
+
+<hr>
+
+<h4>🔍 Фильтр по тегам</h4>
+<form method="GET" action="/trip/{{ trip.id }}" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+    <input type="text" name="tag" placeholder="Введите тег..." value="{{ tag_filter or '' }}">
+    <button type="submit" class="btn btn-warning">Найти</button>
+    <a href="/trip/{{ trip.id }}" class="btn">Сбросить</a>
+</form>
+
+<!-- Календарь-сетка дней -->
+<h3>📅 Календарь дней</h3>
+<div class="calendar-grid">
+    <div class="day-cell header">Пн</div><div class="day-cell header">Вт</div><div class="day-cell header">Ср</div>
+    <div class="day-cell header">Чт</div><div class="day-cell header">Пт</div><div class="day-cell header">Сб</div>
+    <div class="day-cell header">Вс</div>
+    {% for day in sorted_days %}
+        <div class="day-cell has-day" onclick="window.location='/day/{{ day.id }}'">
+            <span class="day-number">{{ day.day_number }}</span>
+            {% if day.photo %}
+                <img src="/static/uploads/{{ day.photo }}" class="preview-img" alt="Фото">
+            {% endif %}
+            <span style="font-size:0.7rem; display:block;">{{ day.date or 'без даты' }}</span>
+        </div>
+    {% else %}
+        <p>Нет дней</p>
+    {% endfor %}
+</div>
+{% endblock %}

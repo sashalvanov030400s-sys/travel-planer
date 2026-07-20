@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>🖼️ Галерея всех дней</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 20px;">
+    {% for day in days %}
+    <a href="/day/{{ day.id }}" style="text-decoration: none; color: var(--text);">
+        <div style="background: var(--card-bg); border-radius: 15px; overflow: hidden; box-shadow: var(--shadow); transition: 0.3s; height: 100%;">
+            {% if day.photo %}
+                <img src="/static/uploads/{{ day.photo }}" alt="{{ day.location or 'День' }}" style="width: 100%; height: 200px; object-fit: cover;">
+            {% else %}
+                <div style="width: 100%; height: 200px; background: var(--bg); display: flex; align-items: center; justify-content: center; font-size: 3em;">📸</div>
+            {% endif %}
+            <div style="padding: 10px;">
+                <h4>{{ day.location or 'Без названия' }}</h4>
+                <p style="font-size: 0.85rem; opacity: 0.7;">{{ day.date or '' }}</p>
+                <p style="font-size: 0.8rem;">{{ day.text|truncate(80) }}</p>
+                {% if day.video %}
+                    <span>🎥 Видео</span>
+                {% endif %}
+                <span style="float: right;">⭐ {{ day.rating or 0 }}</span>
+            </div>
+        </div>
+    </a>
+    {% else %}
+    <p>Нет дней с фотографиями.</p>
+    {% endfor %}
+</div>
+{% endblock %}

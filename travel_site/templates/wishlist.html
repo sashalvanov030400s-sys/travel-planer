@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>⭐ Вишлист + Карта желаний</h2>
+
+<div class="card">
+    <form method="POST">
+        <input type="text" name="name" placeholder="Название места" required>
+        <input type="text" name="lat" placeholder="Широта" required>
+        <input type="text" name="lon" placeholder="Долгота" required>
+        <input type="text" name="category" placeholder="Категория">
+        <textarea name="description" placeholder="Описание"></textarea>
+        <button type="submit" class="btn btn-success">➕ Добавить</button>
+    </form>
+</div>
+
+<h3>🗺️ Карта желаний</h3>
+<div id="wishlistMap" style="height: 400px; width: 100%; margin-bottom: 20px;"></div>
+<script>
+    ymaps.ready(init);
+    function init() {
+        var items = [];
+        {% for item in items %}
+        items.push({ lat: {{ item.lat }}, lon: {{ item.lon }}, name: "{{ item.name }}", desc: "{{ item.description or '' }}" });
+        {% endfor %}
+        if (items.length === 0) {
+            document.getElementById('wishlistMap').innerHTML = '<p>Нет мест для отображения.</p>';
+            return;
+        }
+        var myMap = new ymaps.Map("wishlistMap", {
+            center: [items[0].lat, items[0].lon],
+            zoom: 10,
+            controls: ['zoomControl', 'fullscreenControl']
+        });
+        items.forEach(function(item) {
+            var placemark = new ymaps.Placemark(
+                [item.lat, item.lon],
+                { balloonContent: '<b>' + item.name + '</b><br>' + item.desc }
+            );
+            myMap.geoObjects.add(placemark);
+        });
+    }
+</script>
+
+<ul style="list-style: none; padding: 0;">
+    {% for item in items %}
+    <li class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap;">
+        <div>
+            <h3>{{ item.name }}</h3>
+            <p><strong>Категория:</strong> {{ item.category or '—' }}</p>
+            <p><strong>Координаты:</strong> {{ item.lat }}, {{ item.lon }}</p>
+            <p>{{ item.description or '' }}</p>
+        </div>
+        <form method="POST" action="/delete_wishlist/{{ item.id }}">
+            <button type="submit" class="btn btn-danger" onclick="return confirm('Удалить из желаний?')">🗑️</button>
+        </form>
+    </li>
+    {% else %}
+    <p>Список пока пуст.</p>
+    {% endfor %}
+</ul>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>🏷️ Облако тегов</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 15px; padding: 30px; background: var(--bg); border-radius: 15px; min-height: 200px; align-items: center; justify-content: center;">
+    {% for tag in tag_data %}
+    <a href="/stats?tag={{ tag.name }}" style="font-size: {{ tag.size }}px; background: var(--card-bg); padding: 6px 18px; border-radius: 30px; box-shadow: var(--shadow); text-decoration: none; color: var(--link); transition: 0.2s;">
+        {{ tag.name }} ({{ tag.count }})
+    </a>
+    {% else %}
+    <p>Нет тегов. Добавь их в дни!</p>
+    {% endfor %}
+</div>
+<p style="margin-top:20px;">Кликни на тег – увидишь все дни с ним (в статистике).</p>
+{% endblock %}

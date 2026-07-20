@@ -1,0 +1,170 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>🌍 Карта мира</h2>
+<div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:15px; align-items:center;">
+    <input type="number" id="yearFilter" placeholder="Год (например, 2025)" style="width:120px;">
+    <button id="applyYear" class="btn btn-sm">Фильтр</button>
+    <button id="toggleArcs" class="btn btn-sm btn-warning">✈️ Дуги перелётов (вкл)</button>
+    <button id="toggleLayers" class="btn btn-sm btn-success">🗺️ Слои</button>
+    <input type="text" id="searchCity" placeholder="Поиск города..." style="width:150px;">
+    <button id="searchBtn" class="btn btn-sm">🔍</button>
+</div>
+<div id="worldMap" style="height: 600px; width: 100%;"></div>
+
+<script>
+    var showArcs = false;
+    var showLayers = false;
+    var myMap, clusterer, citiesData = [];
+    var arcLayer = null;
+    var searchMarker = null;
+
+    ymaps.ready(init);
+
+    function init() {
+        citiesData = [];
+        {% for city in cities %}
+        citiesData.push({
+            id: {{ city.id }},
+            name: "{{ city.name }}",
+            country: "{{ city.country }}",
+            lat: {{ city.lat }},
+            lon: {{ city.lon }},
+            days_count: {{ city.days_count }},
+            type: "{{ city.type }}"
+        });
+        {% endfor %}
+
+        if (citiesData.length === 0) {
+            document.getElementById('worldMap').innerHTML = '<p>Нет городов для отображения.</p>';
+            return;
+        }
+
+        myMap = new ymaps.Map("worldMap", {
+            center: [citiesData[0].lat, citiesData[0].lon],
+            zoom: 4,
+            controls: ['zoomControl', 'fullscreenControl']
+        });
+
+        clusterer = new ymaps.Clusterer({
+            clusterDisableClickZoom: false,
+            clusterIconColor: '#3498db'
+        });
+
+        updateMarkers(citiesData);
+
+        // Переключатели
+        document.getElementById('toggleArcs').addEventListener('click', function() {
+            showArcs = !showArcs;
+            this.textContent = showArcs ? '✈️ Дуги перелётов (выкл)' : '✈️ Дуги перелётов (вкл)';
+            if (showArcs) buildArcs();
+            else removeArcs();
+        });
+
+        document.getElementById('toggleLayers').addEventListener('click', function() {
+            showLayers = !showLayers;
+            this.textContent = showLayers ? '🗺️ Слои (выкл)' : '🗺️ Слои (вкл)';
+            if (showLayers) buildLayers();
+            else removeLayers();
+        });
+
+        // Фильтр по годам (упрощённо)
+        document.getElementById('applyYear').addEventListener('click', function() {
+            var year = parseInt(document.getElementById('yearFilter').value);
+            if (!year) {
+                updateMarkers(citiesData);
+                return;
+            }
+            var filtered = citiesData.filter(function(c) {
+                return c.name.includes(year.toString());
+            });
+            if (filtered.length === 0) filtered = citiesData;
+            updateMarkers(filtered);
+        });
+
+        // Поиск города
+        document.getElementById('searchBtn').addEventListener('click', function() {
+            var query = document.getElementById('searchCity').value.trim();
+            if (!query) return;
+            var found = citiesData.find(function(c) {
+                return c.name.toLowerCase().includes(query.toLowerCase());
+            });
+            if (found) {
+                myMap.setCenter([found.lat, found.lon], 10, { duration: 800 });
+                if (searchMarker) myMap.geoObjects.remove(searchMarker);
+                searchMarker = new ymaps.Placemark([found.lat, found.lon], {
+                    iconContent: '🔍'
+                }, { preset: 'islands#redStretchyIcon' });
+                myMap.geoObjects.add(searchMarker);
+            } else {
+                alert('Город не найден');
+            }
+        });
+    }
+
+    function updateMarkers(cities) {
+        clusterer.removeAll();
+        cities.forEach(function(city) {
+            var label = city.name + (city.days_count > 1 ? ' (' + city.days_count + ' дн.)' : '');
+            var placemark = new ymaps.Placemark(
+                [city.lat, city.lon],
+                { balloonContent: '<b>' + city.name + '</b>' + (city.country ? '<br>' + city.country : '') + '<br>Дней: ' + city.days_count,
+                  iconContent: label },
+                { preset: 'islands#blueStretchyIcon' }
+            );
+            clusterer.add(placemark);
+        });
+        myMap.geoObjects.add(clusterer);
+    }
+
+    function buildArcs() {
+        if (arcLayer) removeArcs();
+        if (citiesData.length < 2) return;
+        var coords = citiesData.map(function(c) { return [c.lat, c.lon]; });
+        var lines = [];
+        for (var i = 0; i < coords.length - 1; i++) {
+            var start = coords[i];
+            var end = coords[i+1];
+            var midLat = (start[0] + end[0]) / 2 + (Math.random() - 0.5) * 10;
+            var midLon = (start[1] + end[1]) / 2 + (Math.random() - 0.5) * 10;
+            var arc = new ymaps.Polyline([start, [midLat, midLon], end], {}, {
+                strokeColor: '#e74c3c',
+                strokeWidth: 2,
+                strokeOpacity: 0.5
+            });
+            lines.push(arc);
+        }
+        arcLayer = new ymaps.GeoObjectCollection();
+        lines.forEach(function(line) { arcLayer.add(line); });
+        myMap.geoObjects.add(arcLayer);
+    }
+
+    function removeArcs() {
+        if (arcLayer) {
+            myMap.geoObjects.remove(arcLayer);
+            arcLayer = null;
+        }
+    }
+
+    function buildLayers() {
+        var layer = new ymaps.GeoObjectCollection();
+        citiesData.forEach(function(city) {
+            var circle = new ymaps.Circle([[city.lat, city.lon], 100000], {}, {
+                fillColor: 'rgba(52, 152, 219, 0.1)',
+                strokeColor: '#3498db',
+                strokeWidth: 1
+            });
+            layer.add(circle);
+        });
+        myMap.geoObjects.add(layer);
+        if (window.layerObj) myMap.geoObjects.remove(window.layerObj);
+        window.layerObj = layer;
+    }
+
+    function removeLayers() {
+        if (window.layerObj) {
+            myMap.geoObjects.remove(window.layerObj);
+            window.layerObj = null;
+        }
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🗺️ Мой тревел-планер</title>
+    <script src="https://api-maps.yandex.ru/2.1/?apikey=9694e3c6-2f9e-437d-81ea-85571d0edc2e&lang=ru_RU" type="text/javascript"></script>
+    <style>
+        :root {
+            --bg: #f5f7fa;
+            --card-bg: white;
+            --text: #2c3e50;
+            --border: #eee;
+            --shadow: 0 2px 10px rgba(0,0,0,0.08);
+            --link: #3498db;
+        }
+        body.dark {
+            --bg: #1a1a2e;
+            --card-bg: #16213e;
+            --text: #e0e0e0;
+            --border: #2a2a4a;
+            --shadow: 0 2px 10px rgba(0,0,0,0.5);
+            --link: #5b9bd5;
+        }
+        * { box-sizing: border-box; margin: 0; }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            transition: background 0.3s, color 0.3s;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .content-wrapper {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: var(--shadow);
+            transition: background 0.3s, box-shadow 0.3s;
+        }
+        nav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid var(--border);
+        }
+        nav .links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+        nav a, nav button {
+            background: none;
+            border: none;
+            color: var(--link);
+            text-decoration: none;
+            padding: 8px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: 0.2s;
+            background: var(--bg);
+        }
+        nav a:hover, nav button:hover {
+            background: var(--link);
+            color: white;
+        }
+        .theme-toggle {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 30px;
+            padding: 6px 12px;
+            font-size: 20px;
+            cursor: pointer;
+        }
+        h1, h2 { color: var(--text); }
+        .card {
+            background: var(--card-bg);
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 15px;
+            box-shadow: var(--shadow);
+            transition: 0.3s;
+        }
+        .card:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,0.12); }
+        button, .btn {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 8px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            display: inline-block;
+            margin: 3px;
+            text-decoration: none;
+        }
+        .btn-danger { background: #e74c3c; }
+        .btn-success { background: #2ecc71; }
+        .btn-warning { background: #f39c12; }
+        .btn-sm { padding: 4px 10px; font-size: 12px; }
+        input, textarea, select {
+            width: 100%;
+            padding: 10px;
+            margin: 5px 0 15px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 14px;
+            background: var(--bg);
+            color: var(--text);
+        }
+        img { max-width: 100%; border-radius: 10px; margin: 10px 0; }
+        hr { margin: 25px 0; border: 0; border-top: 1px solid var(--border); }
+        a { color: var(--link); text-decoration: none; }
+        .flex { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+        .photo-gallery { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; }
+        .photo-item { position: relative; display: inline-block; }
+        .photo-item img { max-height: 150px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+        .photo-item form { position: absolute; top: 0; right: 0; }
+        .day-block { background: var(--bg); padding: 15px; border-radius: 10px; margin-bottom: 15px; border-left: 4px solid #3498db; }
+        .category-link { display: block; padding: 8px 12px; border-radius: 8px; background: var(--bg); color: var(--text); text-decoration: none; transition: 0.2s; margin-bottom: 5px; }
+        .category-link:hover { background: #e2e6ea; }
+        .category-link.active { background: #3498db; color: white; }
+        .point-list { list-style: none; padding: 0; }
+        .point-list li { padding: 5px 0; border-bottom: 1px solid var(--border); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        .point-list form { display: inline; }
+        .emoji-big { font-size: 28px; }
+        .tag { background: #3498db; color: white; padding: 2px 8px; border-radius: 12px; font-size: 12px; display: inline-block; margin: 2px; }
+        .weather-icon { font-size: 24px; margin-left: 8px; }
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+        .calendar-grid .day-cell { padding: 10px; border-radius: 8px; background: var(--bg); text-align: center; cursor: pointer; transition: 0.2s; }
+        .calendar-grid .day-cell.has-day { background: #3498db; color: white; }
+        .calendar-grid .day-cell .preview-img { max-width: 60px; max-height: 60px; border-radius: 4px; margin-top: 4px; }
+        .calendar-grid .day-cell .day-number { font-weight: bold; display: block; }
+        .footer-version {
+            text-align: right;
+            font-size: 12px;
+            color: var(--text);
+            opacity: 0.6;
+            margin-top: 20px;
+            border-top: 1px solid var(--border);
+            padding-top: 10px;
+        }
+        @media (max-width: 700px) {
+            nav { flex-direction: column; align-items: stretch; }
+            nav .links { justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+<div class="content-wrapper">
+    <nav>
+        <div class="links">
+            <a href="/">🏠 Главная</a>
+            <a href="/worldmap">🌍 Карта мира</a>
+            <a href="/cities">🏙️ Города</a>
+            <a href="/achievements">🏆 Достижения</a>
+            <a href="/wishlist">⭐ Вишлист</a>
+            <a href="/stats">📊 Статистика</a>
+            <a href="/tags">🏷️ Теги</a>
+            <a href="/random_trip">🎲 Случайная поездка</a>
+            <a href="/backup">💾 Бэкап</a>
+            <a href="/my_trail">🗺️ Мой след</a>
+            <a href="/routes">📊 Маршруты</a>
+            <a href="/gallery">🖼️ Галерея</a>
+            <a href="/choose_trip">🧳 Сборы</a>
+        </div>
+        <div>
+            <button class="theme-toggle" id="themeToggle" title="Сменить тему">🌓</button>
+        </div>
+    </nav>
+    {% block content %}{% endblock %}
+    <hr>
+    <a href="/">⬅ На главную</a>
+    <div class="footer-version">версия 4.5</div>
+</div>
+<script>
+    const themeToggle = document.getElementById('themeToggle');
+    const body = document.body;
+    if (localStorage.getItem('theme') === 'dark') body.classList.add('dark');
+    themeToggle.addEventListener('click', () => {
+        body.classList.toggle('dark');
+        localStorage.setItem('theme', body.classList.contains('dark') ? 'dark' : 'light');
+    });
+</script>
+</body>
+</html>

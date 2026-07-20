@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>📊 Сравнение поездок</h2>
+<form method="GET" action="/routes" style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:20px;">
+    <select name="trip1" style="flex:1;">
+        <option value="">—</option>
+        {% for trip in trips %}
+        <option value="{{ trip.id }}" {% if request.args.get('trip1')|int == trip.id %}selected{% endif %}>{{ trip.title }}</option>
+        {% endfor %}
+    </select>
+    <select name="trip2" style="flex:1;">
+        <option value="">—</option>
+        {% for trip in trips %}
+        <option value="{{ trip.id }}" {% if request.args.get('trip2')|int == trip.id %}selected{% endif %}>{{ trip.title }}</option>
+        {% endfor %}
+    </select>
+    <select name="trip3" style="flex:1;">
+        <option value="">—</option>
+        {% for trip in trips %}
+        <option value="{{ trip.id }}" {% if request.args.get('trip3')|int == trip.id %}selected{% endif %}>{{ trip.title }}</option>
+        {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-success">Сравнить</button>
+</form>
+
+{% if trip1 or trip2 or trip3 %}
+<div style="display: flex; flex-wrap: wrap; gap: 20px;">
+    {% for t in [trip1, trip2, trip3] if t %}
+    <div style="flex: 1; min-width: 200px; background: var(--card-bg); padding: 15px; border-radius: 10px; box-shadow: var(--shadow);">
+        <h3>{{ t.title }}</h3>
+        <ul style="list-style: none; padding: 0;">
+            <li>🏙️ Категория: {{ t.category or '—' }}</li>
+            <li>📅 Дней: {{ t.days|length }}</li>
+            <li>📸 Фото: {{ t.photos|length }}</li>
+            <li>📏 Дистанция: {{ t.days|sum(attribute='distance')|round(1) }} км</li>
+            <li>💰 Бюджет: {{ t.budget or 0 }} ₽</li>
+            <li>⭐ Средний рейтинг: {{ (t.days|map(attribute='rating')|sum / t.days|length)|round(1) if t.days else 0 }}</li>
+            <li>🚗 Транспорт: {{ t.transport or '—' }}</li>
+        </ul>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

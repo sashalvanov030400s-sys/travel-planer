@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>📜 История изменений – День {{ day.day_number }}</h2>
+<a href="/day/{{ day.id }}" class="btn">⬅ Вернуться к дню</a>
+<div style="margin-top:20px;">
+    {% if day.histories %}
+        <ul style="list-style: none; padding: 0;">
+        {% for h in day.histories %}
+            <li style="background: var(--bg); padding: 10px; border-radius: 8px; margin-bottom: 8px;">
+                <strong>{{ h.timestamp }}</strong> – изменено поле <strong>{{ h.field }}</strong><br>
+                старое значение: <span style="color: #e74c3c;">{{ h.old_value or 'пусто' }}</span>
+                → новое: <span style="color: #2ecc71;">{{ h.new_value or 'пусто' }}</span>
+            </li>
+        {% endfor %}
+        </ul>
+    {% else %}
+        <p>Нет записей об изменениях.</p>
+    {% endif %}
+</div>
+{% endblock %}

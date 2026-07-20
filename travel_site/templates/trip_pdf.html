@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>{{ trip.title }} – PDF</title>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; }
+        h1 { color: #2c3e50; }
+        .day { border-bottom: 1px solid #eee; padding: 10px 0; }
+        .day h3 { margin: 0; color: #3498db; }
+        .day p { margin: 4px 0; }
+        .meta { color: #7f8c8d; font-size: 0.9em; }
+        img { max-width: 300px; border-radius: 8px; margin: 10px 0; }
+        @media print {
+            body { margin: 0; padding: 10px; }
+            .page-break { page-break-before: always; }
+        }
+    </style>
+</head>
+<body>
+    <h1>✈️ {{ trip.title }}</h1>
+    <p class="meta">Категория: {{ trip.category or '—' }} | Бюджет: {{ trip.budget or 0 }} ₽</p>
+    <p class="meta">Всего дней: {{ sorted_days|length }}</p>
+    <hr>
+    {% for day in sorted_days %}
+    <div class="day">
+        <h3>📅 День {{ day.day_number }} — {{ day.date or 'без даты' }}</h3>
+        <p><strong>Место:</strong> {{ day.location or '—' }}</p>
+        <p><strong>Заметки:</strong> {{ day.text or '—' }}</p>
+        <p><strong>Попутчики:</strong> {{ day.companions or '—' }}</p>
+        <p><strong>Расстояние:</strong> {{ day.distance or 0 }} км</p>
+        <p><strong>Рейтинг:</strong> {{ day.rating or 0 }}/10</p>
+        {% if day.photo %}
+        <img src="/static/uploads/{{ day.photo }}" alt="Фото дня">
+        {% endif %}
+        {% if day.day_photos %}
+        <div>
+            {% for photo in day.day_photos %}
+            <img src="/static/uploads/day_photos/{{ photo.filename }}" style="max-height:100px; margin:4px;">
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+    {% else %}
+    <p>Нет дней для отображения.</p>
+    {% endfor %}
+</body>
+</html>

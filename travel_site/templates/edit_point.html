@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>✏️ Редактирование точки</h2>
+<div class="card">
+    <form method="POST">
+        <label>Название:</label>
+        <input type="text" name="name" value="{{ point.name or '' }}">
+        <label>Широта:</label>
+        <input type="text" name="lat" value="{{ point.lat }}">
+        <label>Долгота:</label>
+        <input type="text" name="lon" value="{{ point.lon }}">
+        <label>Тип точки:</label>
+        <select name="point_type">
+            <option value="main" {% if point.point_type == 'main' %}selected{% endif %}>Основная</option>
+            <option value="extra" {% if point.point_type == 'extra' %}selected{% endif %}>Дополнительная</option>
+            <option value="waypoint" {% if point.point_type == 'waypoint' %}selected{% endif %}>Вспомогательная</option>
+        </select>
+        <button type="submit" class="btn btn-success">💾 Сохранить</button>
+        <a href="/day/{{ point.day_id }}" class="btn">Отмена</a>
+    </form>
+</div>
+{% endblock %}

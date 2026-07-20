@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>📋 Шаблоны сборов</h2>
+<a href="/trip/0/packing" class="btn">⬅ Назад к сборам</a>
+
+<div style="margin: 20px 0;">
+    <form method="POST" style="display:flex; gap:10px; flex-wrap:wrap;">
+        <input type="hidden" name="action" value="create">
+        <input type="text" name="name" placeholder="Название шаблона" required>
+        <button type="submit" class="btn btn-success">➕ Создать шаблон</button>
+    </form>
+</div>
+
+{% for template in templates %}
+<div style="background: var(--card-bg); padding: 15px; border-radius: 10px; margin-bottom: 15px; box-shadow: var(--shadow);">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3>{{ template.name }}</h3>
+        <form method="POST" style="display:inline;">
+            <input type="hidden" name="action" value="delete">
+            <input type="hidden" name="template_id" value="{{ template.id }}">
+            <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Удалить шаблон?')">🗑️</button>
+        </form>
+    </div>
+    <ul style="list-style: none; padding: 0;">
+        {% for item in template.items %}
+        <li style="display:flex; justify-content:space-between; align-items:center; padding: 5px 0; border-bottom: 1px solid var(--border);">
+            {{ item.name }}
+            <form method="POST" style="display:inline;">
+                <input type="hidden" name="action" value="delete_item">
+                <input type="hidden" name="item_id" value="{{ item.id }}">
+                <button type="submit" class="btn btn-danger btn-sm">✕</button>
+            </form>
+        </li>
+        {% endfor %}
+    </ul>
+    <form method="POST" style="display:flex; gap:10px; margin-top:10px;">
+        <input type="hidden" name="action" value="add_item">
+        <input type="hidden" name="template_id" value="{{ template.id }}">
+        <input type="text" name="item_name" placeholder="Добавить вещь..." required>
+        <button type="submit" class="btn btn-success btn-sm">➕</button>
+    </form>
+</div>
+{% else %}
+<p>Нет шаблонов. Создайте свой первый!</p>
+{% endfor %}
+{% endblock %}

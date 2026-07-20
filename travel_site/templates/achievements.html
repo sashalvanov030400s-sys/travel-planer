@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>🏆 Все достижения</h2>
+{% if achievements|length == 0 %}
+    <p>Достижения ещё не созданы. Попробуйте обновить страницу или добавить данные.</p>
+{% else %}
+<div style="display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 20px;">
+    <div style="background: var(--bg); padding: 15px; border-radius: 10px; flex: 1; min-width: 150px; text-align: center;">
+        <span style="font-size: 2em;">{{ user_achs.values()|selectattr('unlocked', 'equalto', 1)|list|length }}</span><br>
+        <span style="opacity: 0.6;">получено из {{ achievements|length }}</span>
+    </div>
+    <div style="background: var(--bg); padding: 15px; border-radius: 10px; flex: 2; min-width: 200px;">
+        <div style="background: var(--card-bg); border-radius: 10px; height: 20px; overflow: hidden;">
+            <div style="background: #2ecc71; height: 100%; width: {{ (user_achs.values()|selectattr('unlocked', 'equalto', 1)|list|length / achievements|length * 100)|round(0) }}%;"></div>
+        </div>
+        <span style="opacity: 0.6;">прогресс</span>
+    </div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 20px; justify-content: center;">
+    {% for ach in achievements %}
+    {% set ua = user_achs.get(ach.id) %}
+    <div style="background: var(--card-bg); border-radius: 15px; padding: 15px; width: 220px; box-shadow: var(--shadow); text-align: center; border: 2px solid {% if ua and ua.unlocked %}#2ecc71{% else %}#eee{% endif %};">
+        <div style="font-size: 48px;">{{ ach.icon }}</div>
+        <h3>{{ ach.name }}</h3>
+        <p style="font-size: 0.85rem; color: var(--text); opacity: 0.7;">{{ ach.description }}</p>
+        <p style="font-size: 0.8rem; color: var(--text); opacity: 0.5;">{{ ach.category }}</p>
+        {% if ua %}
+            <div style="margin: 10px 0;">
+                <div style="background: var(--bg); border-radius: 10px; height: 10px; overflow: hidden;">
+                    <div style="background: #3498db; height: 100%; width: {% if ach.condition_type != 'all_achievements' %}{{ (ua.progress / ach.target_value * 100)|round(0) if ach.target_value else 0 }}{% else %}{{ (ua.progress / (achievements|length) * 100)|round(0) }}{% endif %}%;"></div>
+                </div>
+                <span style="font-size: 0.7rem;">
+                    {% if ach.condition_type != 'all_achievements' %}
+                        {{ ua.progress }} / {{ ach.target_value }}
+                    {% else %}
+                        {{ ua.progress }} / {{ achievements|length }}
+                    {% endif %}
+                </span>
+            </div>
+            {% if ua.unlocked %}
+                <span style="color: #2ecc71; font-weight: bold;">✅ Получено</span>
+            {% else %}
+                <span style="color: #f39c12;">⏳ В процессе</span>
+            {% endif %}
+        {% else %}
+            <span style="color: #95a5a6;">Не начато</span>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

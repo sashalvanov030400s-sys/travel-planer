@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>{{ trip.title }} – публичная поездка</title>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; max-width: 1000px; margin: 0 auto; padding: 20px; background: #f5f7fa; }
+        .card { background: white; padding: 20px; border-radius: 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); margin-bottom: 20px; }
+        .day-block { border-left: 4px solid #3498db; padding-left: 15px; margin-bottom: 15px; }
+        img { max-width: 100%; border-radius: 10px; }
+        hr { margin: 20px 0; }
+    </style>
+</head>
+<body>
+    <h1>✈️ {{ trip.title }}</h1>
+    <p>👁️ Публичная версия – доступна без входа</p>
+    <hr>
+    {% for day in sorted_days %}
+    <div class="card day-block">
+        <h3>📅 День {{ day.day_number }}</h3>
+        {% if day.date %}<p><strong>Дата:</strong> {{ day.date }}</p>{% endif %}
+        {% if day.location %}<p><strong>Место:</strong> {{ day.location }}</p>{% endif %}
+        {% if day.photo %}<img src="/static/uploads/{{ day.photo }}" alt="Фото" style="max-width:300px;">{% endif %}
+        <p><strong>Заметки:</strong><br>{{ day.text or '—' }}</p>
+        {% if day.rating %}<p>⭐ {{ day.rating }}/10</p>{% endif %}
+        {% if day.day_photos %}
+            <div style="display:flex; flex-wrap:wrap; gap:5px;">
+            {% for photo in day.day_photos %}
+                <img src="/static/uploads/day_photos/{{ photo.filename }}" style="max-height:100px;">
+            {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+    {% endfor %}
+</body>
+</html>

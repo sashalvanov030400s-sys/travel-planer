@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>📸 Лента воспоминаний: {{ trip.title }}</h2>
+<div style="display: flex; flex-direction: column; gap: 30px;">
+    {% for day in days %}
+    <div id="day-{{ day.id }}" class="card" style="border-left: 6px solid #3498db;">
+        <h3>📅 День {{ day.day_number }} — {{ day.date or 'Дата не указана' }}</h3>
+        {% if day.photo %}
+        <img src="/static/uploads/{{ day.photo }}" alt="Фото дня" style="max-height: 400px; object-fit: cover; width: 100%;">
+        {% endif %}
+        <p><strong>📍 Место:</strong> {{ day.location or 'Не указано' }}</p>
+        <p><strong>📝 Заметки:</strong><br>{{ day.text or '—' }}</p>
+        <p><strong>📏 Расстояние:</strong> {{ day.distance or 0 }} км</p>
+        <p><strong>⭐ Рейтинг:</strong> {{ day.rating or 0 }}/10 <span class="emoji-big">{{ day.rating|default(0)|emoji }}</span></p>
+        {% if day.tags %}
+        <p><strong>🏷️ Теги:</strong>
+            {% for tag in day.tags.split(',') %}
+            <span class="tag">{{ tag.strip() }}</span>
+            {% endfor %}
+        </p>
+        {% endif %}
+        <div class="photo-gallery">
+            {% for photo in day.day_photos %}
+            <img src="/static/uploads/day_photos/{{ photo.filename }}" alt="Фото" style="max-height:150px;">
+            {% endfor %}
+        </div>
+        <a href="/day/{{ day.id }}" class="btn btn-warning">✏️ Редактировать</a>
+    </div>
+    {% else %}
+    <p>Нет дней для отображения.</p>
+    {% endfor %}
+</div>
+{% endblock %}

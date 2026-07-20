@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>🗺️ Мой след</h2>
+<div style="display:flex; gap:10px; margin-bottom:15px; flex-wrap:wrap;">
+    <button id="playBtn" class="btn btn-success">▶️ Воспроизвести</button>
+    <button id="pauseBtn" class="btn btn-warning">⏸️ Пауза</button>
+    <button id="resetBtn" class="btn btn-danger">⏹️ Сброс</button>
+    <label>Скорость: <input type="range" id="speed" min="500" max="3000" value="1200" step="100"></label>
+</div>
+<div id="trailMap" style="height: 600px; width: 100%;"></div>
+<script>
+    ymaps.ready(init);
+
+    var points = [];
+    {% for p in points %}
+    points.push({
+        lat: {{ p.lat }},
+        lon: {{ p.lon }},
+        date: "{{ p.date }}",
+        location: "{{ p.location }}",
+        day_id: {{ p.day_id }},
+        trip_title: "{{ p.trip_title }}"
+    });
+    {% endfor %}
+
+    var myMap, polyline, placemarks = [];
+    var currentIndex = 0;
+    var intervalId = null;
+
+    function init() {
+        if (points.length === 0) {
+            document.getElementById('trailMap').innerHTML = '<p>Нет точек с координатами.</p>';
+            return;
+        }
+
+        myMap = new ymaps.Map("trailMap", {
+            center: [points[0].lat, points[0].lon],
+            zoom: 10,
+            controls: ['zoomControl', 'fullscreenControl']
+        });
+
+        // Создаём маркеры для всех точек (изначально скрыты)
+        points.forEach(function(p, index) {
+            var placemark = new ymaps.Placemark(
+                [p.lat, p.lon],
+                {
+                    balloonContent: '<b>' + p.location + '</b><br>' + p.date + '<br><a href="/day/' + p.day_id + '">Перейти</a>',
+                    iconContent: (index+1).toString()
+                },
+                {
+                    preset: 'islands#blueStretchyIcon',
+                    iconColor: '#3498db',
+                    visible: false
+                }
+            );
+            placemarks.push(placemark);
+            myMap.geoObjects.add(placemark);
+        });
+
+        // Полилиния между всеми точками
+        var coords = points.map(function(p) { return [p.lat, p.lon]; });
+        polyline = new ymaps.Polyline(coords, {}, {
+            strokeColor: '#e74c3c',
+            strokeWidth: 3,
+            strokeOpacity: 0.8
+        });
+        myMap.geoObjects.add(polyline);
+    }
+
+    function showNext() {
+        if (currentIndex >= points.length) {
+            clearInterval(intervalId);
+            intervalId = null;
+            return;
+        }
+        var p = placemarks[currentIndex];
+        p.options.set('visible', true);
+        myMap.setCenter([points[currentIndex].lat, points[currentIndex].lon], 10, { duration: 800 });
+        currentIndex++;
+    }
+
+    document.getElementById('playBtn').addEventListener('click', function() {
+        if (intervalId) return;
+        var speed = parseInt(document.getElementById('speed').value);
+        intervalId = setInterval(showNext, speed);
+    });
+
+    document.getElementById('pauseBtn').addEventListener('click', function() {
+        if (intervalId) {
+            clearInterval(intervalId);
+            intervalId = null;
+        }
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', function() {
+        if (intervalId) {
+            clearInterval(intervalId);
+            intervalId = null;
+        }
+        currentIndex = 0;
+        placemarks.forEach(function(p) { p.options.set('visible', false); });
+        myMap.setCenter([points[0].lat, points[0].lon], 10);
+    });
+</script>
+{% endblock %}

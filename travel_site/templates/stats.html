@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>📊 Статистика путешествий</h2>
+
+<div class="card">
+    <h3>Общая статистика</h3>
+    <ul>
+        <li><strong>Всего поездок:</strong> {{ total_trips }}</li>
+        <li><strong>Всего дней:</strong> {{ total_days }}</li>
+        <li><strong>Всего фото:</strong> {{ total_photos }}</li>
+        <li><strong>Общая дистанция:</strong> {{ total_distance }} км</li>
+        <li><strong>Общий бюджет:</strong> {{ total_budget }} ₽</li>
+        <li><strong>Средний рейтинг дней:</strong> {{ avg_rating }}/10</li>
+    </ul>
+</div>
+
+<h3>Статистика по группам</h3>
+{% for cat, data in groups.items() %}
+<div class="card">
+    <h4>{{ cat }}</h4>
+    <ul>
+        <li>Поездок: {{ data.trips }}</li>
+        <li>Дней: {{ data.days }}</li>
+        <li>Дистанция: {{ data.distance|round(1) }} км</li>
+        <li>Бюджет: {{ data.budget|round(2) }} ₽</li>
+    </ul>
+</div>
+{% endfor %}
+
+<h3>Статистика по каждой поездке</h3>
+<table style="width:100%; border-collapse:collapse;">
+    <thead>
+        <tr style="background:var(--bg);">
+            <th>Название</th><th>Категория</th><th>Дни</th><th>Фото</th><th>Дистанция</th><th>Бюджет</th><th>Рейтинг</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for trip in trip_stats %}
+        <tr style="border-bottom:1px solid var(--border);">
+            <td>{{ trip.title }}</td>
+            <td>{{ trip.category }}</td>
+            <td>{{ trip.days }}</td>
+            <td>{{ trip.photos }}</td>
+            <td>{{ trip.distance }} км</td>
+            <td>{{ trip.budget }} ₽</td>
+            <td>{{ trip.avg_rating }}/10</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Результаты поиска по запросу «{{ query }}»</h2>
+
+{% if results %}
+    {% for day in results %}
+    <div class="day-block">
+        <h3><a href="/day/{{ day.id }}">День {{ day.day_number }} ({{ day.trip.title }})</a></h3>
+        <p><strong>📍 {{ day.location or 'Без места' }}</strong></p>
+        <p>{{ day.text or 'Без заметок' | truncate(200) }}</p>
+        <a href="/day/{{ day.id }}" class="btn btn-warning"><i class="fas fa-eye"></i> Открыть</a>
+    </div>
+    {% endfor %}
+{% else %}
+    <p>Ничего не найдено.</p>
+{% endif %}
+
+<div style="margin-top: 20px;">
+    <a href="/" class="btn btn-success"><i class="fas fa-arrow-left"></i> На главную</a>
+</div>
+{% endblock %}
